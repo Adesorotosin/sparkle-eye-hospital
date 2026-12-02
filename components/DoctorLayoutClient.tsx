@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
+  Kanban,
   Stethoscope,
   Package,
   Calendar,
@@ -105,15 +106,26 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
     window.location.href = "/";
   };
 
-  const navItems: Array<{ name: string; href: string; icon: LucideIcon; permission?: string; anyPermission?: string[] }> = [
-    { name: "Overview", href: "/doctor", icon: LayoutDashboard, permission: "clinical.view" },
-    { name: "Patient Records", href: "/doctor/patients", icon: Users, permission: "patients.view" },
-    { name: "Investigation Room", href: "/diagnostics", icon: TestTube2, anyPermission: ["clinical.diagnostics.order", "clinical.results.view"] },
+  const navItems: Array<{ name: string; href: string; icon: LucideIcon; core?: boolean; permission?: string; anyPermission?: string[] }> = [
+    { name: "Overview", href: "/doctor", icon: LayoutDashboard, core: true },
+    { name: "Patient Records", href: "/doctor/patients", icon: Users, core: true },
+    { name: "Workflow Queue", href: "/doctor/kanban", icon: Kanban, core: true },
+    { name: "Investigation Room", href: "/diagnostics", icon: TestTube2, core: true },
     { name: "Surgical Suite", href: "/doctor/surgery", icon: Stethoscope, permission: "surgery.manage" },
     { name: "Appointments", href: "/appointments", icon: Calendar, permission: "appointments.view" },
     { name: "Optical Inventory", href: "/inventory", icon: Package, permission: "inventory.view" },
     { name: "Optical Charge Approvals", href: "/doctor/optical-approvals", icon: BadgeCheck, permission: "optical.orders.manage" },
   ];
+
+  // Keep the core clinical navigation visible while permissions load or if the
+  // profile endpoint is temporarily unavailable. Protected pages and APIs
+  // continue enforcing access independently of sidebar visibility.
+  const visibleNavItems = navItems.filter((item) =>
+    item.core ||
+    (permissions !== null &&
+      (!item.permission || permissions[item.permission] === true) &&
+      (!item.anyPermission || item.anyPermission.some((permission) => permissions[permission] === true)))
+  );
 
   const allergyItems = (activePatient?.allergies ?? "")
     .split(",")
@@ -162,10 +174,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
               Menu
             </span>
 
-            {(permissions ? navItems.filter((item) =>
-              (!item.permission || permissions[item.permission] === true) &&
-              (!item.anyPermission || item.anyPermission.some((permission) => permissions[permission] === true))
-            ) : []).map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
 
               const isActive =
