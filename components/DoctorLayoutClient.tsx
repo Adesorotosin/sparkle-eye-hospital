@@ -109,7 +109,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   const navItems: Array<{ name: string; href: string; icon: LucideIcon; core?: boolean; permission?: string; anyPermission?: string[] }> = [
     { name: "Overview", href: "/doctor", icon: LayoutDashboard, core: true },
     { name: "Patient Records", href: "/doctor/patients", icon: Users, core: true },
-    { name: "Workflow Queue", href: "/doctor/kanban", icon: Kanban, core: true },
+    { name: "Workflow Queue", href: "/doctor/queue", icon: Kanban, core: true },
     { name: "Investigation Room", href: "/diagnostics", icon: TestTube2, core: true },
     { name: "Surgical Suite", href: "/doctor/surgery", icon: Stethoscope, permission: "surgery.manage" },
     { name: "Appointments", href: "/appointments", icon: Calendar, permission: "appointments.view" },
