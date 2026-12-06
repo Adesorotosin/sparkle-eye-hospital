@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { logActivity } from "@/lib/activity-log";
-import { requireRole, requirePermission } from "@/lib/server-auth";
+import { requireRole, requirePermission, requireAnyPermission } from "@/lib/server-auth";
 
 type OpticalOrderStatus =
   | "referred"
@@ -157,7 +157,7 @@ export async function getOpticianQueue(): Promise<{
       "OPTICIAN",
       "INVENTORY_MANAGER",
     ]);
-    await requirePermission("optical.orders.view");
+    await requireAnyPermission(["optical.orders.view", "inventory.view"]);
 
     const {
       data: orders,
@@ -760,7 +760,7 @@ export async function startOpticianMeasurements(
       "IT_ADMIN",
       "INVENTORY_MANAGER",
     ]);
-    await requirePermission("optical.orders.manage");
+    await requirePermission("inventory.manage");
 
     const normalizedId =
       orderId?.trim();
@@ -1305,7 +1305,7 @@ export async function saveOpticalOrder(
       "IT_ADMIN",
       "INVENTORY_MANAGER",
     ]);
-    await requirePermission("optical.orders.manage");
+    await requirePermission("inventory.manage");
 
     const orderId =
       input.orderId?.trim();
