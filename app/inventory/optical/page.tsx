@@ -6,9 +6,9 @@ import Image from "next/image";
 import { ArrowLeft, CheckCircle2, Glasses, Loader2, RefreshCw, Save } from "lucide-react";
 import {
   getInventoryOpticalProductionQueue,
-  markInventoryOpticalProductionOrderCollected,
-  markInventoryOpticalProductionOrderReady,
-  saveInventoryOpticalProductionOrder,
+  markOpticalOrderCollected,
+  markOpticalOrderReady,
+  saveOpticalOrder,
   submitOpticalChargeForApproval,
   type InventoryOpticalProductionOrder,
 } from "@/app/actions/optician";
@@ -84,7 +84,7 @@ export default function InventoryOpticalPage() {
     setError("");
     setNotice("");
     try {
-      const result = await saveInventoryOpticalProductionOrder({ orderId: order.id, ...form });
+      const result = await saveOpticalOrder({ orderId: order.id, ...form });
       if (!result.success) throw new Error(result.message);
       setNotice(`Saved production details for ${order.patientName}. The order is now routed to the optical lab.`);
       await loadOrders();
@@ -116,7 +116,7 @@ export default function InventoryOpticalPage() {
     setError("");
     setNotice("");
     try {
-      const result = await markInventoryOpticalProductionOrderReady(order.id);
+      const result = await markOpticalOrderReady(order.id);
       if (!result.success) throw new Error(result.message);
       setNotice(result.message);
       await loadOrders();
@@ -132,7 +132,7 @@ export default function InventoryOpticalPage() {
     setError("");
     setNotice("");
     try {
-      const result = await markInventoryOpticalProductionOrderCollected(order.id);
+      const result = await markOpticalOrderCollected(order.id);
       if (!result.success) throw new Error(result.message);
       setNotice(result.message || "Glasses marked as collected.");
       await loadOrders();
