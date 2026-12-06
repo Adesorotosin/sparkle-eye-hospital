@@ -5,11 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, CheckCircle2, Glasses, Loader2, RefreshCw, Save } from "lucide-react";
 import {
-  getOpticianQueue,
+  getInventoryOpticalProductionQueue,
   markOpticalOrderCollected,
   markOpticalOrderReady,
   saveOpticalOrder,
-  type OpticalOrder,
+  type InventoryOpticalProductionOrder,
 } from "@/app/actions/optician";
 
 type ProductionForm = {
@@ -17,14 +17,14 @@ type ProductionForm = {
   lensMaterial: string;
 };
 
-function formFromOrder(order: OpticalOrder): ProductionForm {
+function formFromOrder(order: InventoryOpticalProductionOrder): ProductionForm {
   return {
     frameSelection: order.frameSelection || "",
     lensMaterial: order.lensMaterial || "",
   };
 }
 
-function stageLabel(status: OpticalOrder["status"]) {
+function stageLabel(status: InventoryOpticalProductionOrder["status"]) {
   if (status === "referred") return "Awaiting Inventory";
   if (status === "measurements") return "Sent to optical lab";
   if (status === "ready_for_dispense") return "Glasses fixed — ready for collection";
@@ -34,7 +34,8 @@ function stageLabel(status: OpticalOrder["status"]) {
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100";
 
 export default function InventoryOpticalPage() {
-  const [orders, setOrders] = useState<OpticalOrder[]>([]);
+  const [orders, setOrders] = useState<InventoryOpticalProductionOrder[]>([]);
+  const [canManage, setCanManage] = useState(false);
   const [forms, setForms] = useState<Record<string, ProductionForm>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState("");
@@ -44,9 +45,10 @@ export default function InventoryOpticalPage() {
 
   const loadOrders = useCallback(async () => {
     try {
-      const result = await getOpticianQueue();
+      const result = await getInventoryOpticalProductionQueue();
       if (!result.success) throw new Error(result.message || "Unable to load optical production orders.");
       setOrders(result.orders ?? []);
+      setCanManage(result.canManage);
       setForms(previous => {
         const next = { ...previous };
         for (const order of result.orders ?? []) if (!next[order.id]) next[order.id] = formFromOrder(order);
@@ -69,7 +71,7 @@ export default function InventoryOpticalPage() {
     }));
   }
 
-  async function saveProduction(order: OpticalOrder) {
+  async function saveProduction(order: InventoryOpticalProductionOrder) {
     const form = forms[order.id] ?? formFromOrder(order);
     if (!form.frameSelection.trim() || !form.lensMaterial.trim()) {
       setError("Enter the selected frame and lens material before sending the order to the optical lab.");
@@ -90,7 +92,7 @@ export default function InventoryOpticalPage() {
     }
   }
 
-  async function markReady(order: OpticalOrder) {
+  async function markReady(order: InventoryOpticalProductionOrder) {
     setActionId(order.id);
     setError("");
     setNotice("");
@@ -106,7 +108,7 @@ export default function InventoryOpticalPage() {
     }
   }
 
-  async function markCollected(order: OpticalOrder) {
+  async function markCollected(order: InventoryOpticalProductionOrder) {
     setActionId(order.id);
     setError("");
     setNotice("");
@@ -130,9 +132,9 @@ export default function InventoryOpticalPage() {
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
         {loading ? <div className="flex justify-center rounded-2xl border border-slate-200 bg-white p-12 text-sm text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading optical orders…</div> : orders.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center"><Glasses className="mx-auto h-8 w-8 text-slate-300" /><h2 className="mt-3 font-extrabold">No glasses requests yet</h2><p className="mt-1 text-sm text-slate-500">Optical orders sent by the doctor will appear here.</p></div> : <div className="space-y-5">{orders.map(order=>{const form=forms[order.id] ?? formFromOrder(order); return <section key={order.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-5"><div><h2 className="text-lg font-extrabold">{order.patientName}</h2><p className="mt-1 text-xs text-slate-500">{order.patientCode}{order.age !== null ? ` · ${order.age} years` : ""}{order.gender ? ` · ${order.gender}` : ""}</p><p className="mt-2 inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-800"><span className="h-2 w-2 rounded-full bg-violet-600" />{stageLabel(order.status)}</p></div></div><div className="p-5"><div><h3 className="mb-3 font-extrabold">Glasses details</h3><div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-bold text-slate-600">Frame<input value={form.frameSelection} onChange={e=>updateForm(order.id,"frameSelection",e.target.value)} className={inputClass} placeholder="Frame style / SKU" /></label>
-            <label className="text-xs font-bold text-slate-600">Lens material<input value={form.lensMaterial} onChange={e=>updateForm(order.id,"lensMaterial",e.target.value)} className={inputClass} placeholder="e.g. CR-39, polycarbonate, high-index" /></label>
-          </div><div className="mt-4 flex flex-wrap gap-2"><button disabled={savingId===order.id} onClick={()=>void saveProduction(order)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{savingId===order.id?<Loader2 className="h-4 w-4 animate-spin"/>:<Save className="h-4 w-4"/>} Save details & send to lab</button>{order.status==="measurements" && order.chargeApprovalStatus==="approved" && <button disabled={actionId===order.id} onClick={()=>void markReady(order)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-extrabold text-emerald-800 disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Mark glasses fixed / ready</button>}{order.status==="ready_for_dispense" && <button disabled={actionId===order.id} onClick={()=>void markCollected(order)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Mark glasses collected</button>}</div><p className="mt-3 text-[11px] leading-5 text-slate-500">Doctor-approved optical billing is handled separately. Marking glasses ready keeps the existing invoice safeguards, and collection remains blocked until the linked invoice is paid.</p></div></div></section>})}</div>}
+            <label className="text-xs font-bold text-slate-600">Frame<input disabled={!canManage} value={form.frameSelection} onChange={e=>updateForm(order.id,"frameSelection",e.target.value)} className={inputClass} placeholder="Frame style / SKU" /></label>
+            <label className="text-xs font-bold text-slate-600">Lens material<input disabled={!canManage} value={form.lensMaterial} onChange={e=>updateForm(order.id,"lensMaterial",e.target.value)} className={inputClass} placeholder="e.g. CR-39, polycarbonate, high-index" /></label>
+          </div><div className="mt-4 flex flex-wrap gap-2">{canManage && <><button disabled={savingId===order.id} onClick={()=>void saveProduction(order)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{savingId===order.id?<Loader2 className="h-4 w-4 animate-spin"/>:<Save className="h-4 w-4"/>} Save details & send to lab</button>{order.status==="measurements" && order.chargeApprovalStatus==="approved" && <button disabled={actionId===order.id} onClick={()=>void markReady(order)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-extrabold text-emerald-800 disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Mark glasses fixed / ready</button>}{order.status==="ready_for_dispense" && <button disabled={actionId===order.id} onClick={()=>void markCollected(order)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Mark glasses collected</button>}</>}{!canManage && <span className="self-center text-xs text-slate-500">View-only access — inventory management permission required to update production or collection.</span>}</div><p className="mt-3 text-[11px] leading-5 text-slate-500">Doctor-approved optical billing is handled separately. Marking glasses ready keeps the existing invoice safeguards, and collection remains blocked until the linked invoice is paid.</p></div></div></section>})}</div>}
       </main>
     </div>
   );
