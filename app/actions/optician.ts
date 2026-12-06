@@ -1412,15 +1412,17 @@ export async function saveOpticalOrder(
       emptyToNull(input.frameSelection) !== (order.frame_selection ?? null) ||
       emptyToNull(input.lensMaterial) !== (order.lens_material ?? null);
 
-    if (
-      chargeRelevantDetailsChanged &&
-      ["pending", "approved", "rejected"].includes(order.charge_approval_status ?? "")
-    ) {
-      updatePayload.charge_approval_status = "not_submitted";
+    if (chargeRelevantDetailsChanged) {
+      const productionDetailsComplete =
+        Boolean(emptyToNull(input.frameSelection)) &&
+        Boolean(emptyToNull(input.lensMaterial));
+      updatePayload.charge_approval_status = productionDetailsComplete
+        ? "pending"
+        : "not_submitted";
       updatePayload.charge_approval_note = null;
       updatePayload.charge_approved_by = null;
       updatePayload.charge_approved_at = null;
-      updatePayload.charge_submitted_at = null;
+      updatePayload.charge_submitted_at = productionDetailsComplete ? now : null;
     }
 
     const {
