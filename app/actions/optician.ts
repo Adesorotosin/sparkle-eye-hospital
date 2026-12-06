@@ -500,6 +500,7 @@ export type InventoryOpticalProductionOrder = {
   status: OpticalOrderStatus;
   frameSelection: string;
   lensMaterial: string;
+  opticalCharge: number;
   chargeApprovalStatus: OpticalOrder["chargeApprovalStatus"];
 };
 
@@ -524,6 +525,7 @@ export async function getInventoryOpticalProductionQueue(): Promise<{
         status,
         frame_selection,
         lens_material,
+        optical_charge,
         charge_approval_status,
         patients (
           patient_code,
@@ -547,6 +549,7 @@ export async function getInventoryOpticalProductionQueue(): Promise<{
           status: order.status as OpticalOrderStatus,
           frameSelection: String(order.frame_selection ?? ""),
           lensMaterial: String(order.lens_material ?? ""),
+          opticalCharge: Number(order.optical_charge ?? 0),
           chargeApprovalStatus: (order.charge_approval_status ?? "not_submitted") as OpticalOrder["chargeApprovalStatus"],
         };
       })
@@ -1589,8 +1592,7 @@ export interface OpticalChargeApprovalItem {
 
 export async function submitOpticalChargeForApproval(orderId: string): Promise<OpticianActionResponse> {
   try {
-    const staff = await requireRole(["IT_ADMIN", "INVENTORY_MANAGER"]);
-    await requirePermission("inventory.manage");
+    const staff = await requirePermission("inventory.manage");
     const normalizedId = orderId?.trim();
     if (!normalizedId) return { success: false, message: "Optical order ID is required." };
 
