@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { logActivity } from "@/lib/activity-log";
-import { requireRole, requirePermission } from "@/lib/server-auth";
+import { requireRole, requirePermission, requireAnyPermission } from "@/lib/server-auth";
 
 type OpticalOrderStatus =
   | "referred"
@@ -157,7 +157,7 @@ export async function getOpticianQueue(): Promise<{
       "OPTICIAN",
       "INVENTORY_MANAGER",
     ]);
-    await requirePermission("optical.orders.view");
+    await requireAnyPermission(["optical.orders.view", "inventory.view"]);
 
     const {
       data: orders,
@@ -760,7 +760,7 @@ export async function startOpticianMeasurements(
       "IT_ADMIN",
       "INVENTORY_MANAGER",
     ]);
-    await requirePermission("optical.orders.manage");
+    await requirePermission("inventory.manage");
 
     const normalizedId =
       orderId?.trim();
@@ -1305,7 +1305,7 @@ export async function saveOpticalOrder(
       "IT_ADMIN",
       "INVENTORY_MANAGER",
     ]);
-    await requirePermission("optical.orders.manage");
+    await requirePermission("inventory.manage");
 
     const orderId =
       input.orderId?.trim();
@@ -1412,15 +1412,17 @@ export async function saveOpticalOrder(
       emptyToNull(input.frameSelection) !== (order.frame_selection ?? null) ||
       emptyToNull(input.lensMaterial) !== (order.lens_material ?? null);
 
-    if (
-      chargeRelevantDetailsChanged &&
-      ["pending", "approved", "rejected"].includes(order.charge_approval_status ?? "")
-    ) {
-      updatePayload.charge_approval_status = "not_submitted";
+    if (chargeRelevantDetailsChanged) {
+      const productionDetailsComplete =
+        Boolean(emptyToNull(input.frameSelection)) &&
+        Boolean(emptyToNull(input.lensMaterial));
+      updatePayload.charge_approval_status = productionDetailsComplete
+        ? "pending"
+        : "not_submitted";
       updatePayload.charge_approval_note = null;
       updatePayload.charge_approved_by = null;
       updatePayload.charge_approved_at = null;
-      updatePayload.charge_submitted_at = null;
+      updatePayload.charge_submitted_at = productionDetailsComplete ? now : null;
     }
 
     const {
