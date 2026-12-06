@@ -493,6 +493,81 @@ export async function getOpticianQueue(): Promise<{
   }
 }
 
+export type InventoryOpticalProductionOrder = {
+  id: string;
+  patientCode: string;
+  patientName: string;
+  status: OpticalOrderStatus;
+  frameSelection: string;
+  lensMaterial: string;
+  chargeApprovalStatus: OpticalOrder["chargeApprovalStatus"];
+};
+
+/**
+ * Loads only the information required by Inventory to manage
+ * frame selection, lens material, production and collection.
+ * Clinical prescription and refraction data stay in the Optician workflow.
+ */
+export async function getInventoryOpticalProductionQueue(): Promise<{
+  success: boolean;
+  orders: InventoryOpticalProductionOrder[];
+  canManage: boolean;
+  message?: string;
+}> {
+  try {
+    const staff = await requirePermission("inventory.view");
+    const { data: orders, error } = await supabaseServer
+      .from("optical_orders")
+      .select(`
+        id,
+        patient_id,
+        status,
+        frame_selection,
+        lens_material,
+        charge_approval_status,
+        patients (
+          patient_code,
+          full_name
+        )
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const mappedOrders: InventoryOpticalProductionOrder[] = (orders ?? [])
+      .map((rawOrder: unknown) => {
+        const order = rawOrder as Record<string, unknown>;
+        const patient = (Array.isArray(order.patients) ? order.patients[0] : order.patients) as Record<string, unknown> | null;
+        if (!patient) return null;
+
+        return {
+          id: String(order.id),
+          patientCode: String(patient.patient_code ?? ""),
+          patientName: String(patient.full_name ?? "Unknown patient"),
+          status: order.status as OpticalOrderStatus,
+          frameSelection: String(order.frame_selection ?? ""),
+          lensMaterial: String(order.lens_material ?? ""),
+          chargeApprovalStatus: (order.charge_approval_status ?? "not_submitted") as OpticalOrder["chargeApprovalStatus"],
+        };
+      })
+      .filter((order): order is InventoryOpticalProductionOrder => order !== null);
+
+    return {
+      success: true,
+      orders: mappedOrders,
+      canManage: staff.permissions["inventory.manage"] === true,
+    };
+  } catch (error) {
+    const result = handleError(error, "Unable to load glasses production and collection.");
+    return {
+      success: false,
+      orders: [],
+      canManage: false,
+      message: result.message,
+    };
+  }
+}
+
 /**
  * Creates an Optical Order from the patient's
  * latest completed Optometry assessment.
@@ -1301,11 +1376,7 @@ export async function saveOpticalOrder(
   input: SaveOpticalOrderInput
 ): Promise<OpticianActionResponse> {
   try {
-    const staff = await requireRole([
-      "IT_ADMIN",
-      "INVENTORY_MANAGER",
-    ]);
-    await requirePermission("inventory.manage");
+    const staff = await requirePermission("inventory.manage");
 
     const orderId =
       input.orderId?.trim();
@@ -1707,8 +1778,7 @@ export async function markOpticalOrderReady(
   orderId: string
 ): Promise<OpticianActionResponse> {
   try {
-    const staff = await requireRole(["IT_ADMIN", "INVENTORY_MANAGER"]);
-    await requirePermission("inventory.manage");
+    const staff = await requirePermission("inventory.manage");
     const normalizedId = orderId?.trim();
     if (!normalizedId) {
       return { success: false, message: "Optical order ID is required." };
@@ -1791,8 +1861,7 @@ export async function markOpticalOrderReady(
  * connected to optical orders.
  */
 export async function markOpticalOrderCollected(orderId: string) {
-  const user = await requireRole(["IT_ADMIN", "INVENTORY_MANAGER"]);
-    await requirePermission("inventory.manage");
+  const user = await requirePermission("inventory.manage");
 
   const { data: order, error: orderError } = await supabaseServer
     .from("optical_orders")
