@@ -155,7 +155,35 @@ export default function InventoryOpticalPage() {
             <label className="text-xs font-bold text-slate-600">Frame<input disabled={!canManage} value={form.frameSelection} onChange={e=>updateForm(order.id,"frameSelection",e.target.value)} className={inputClass} placeholder="Frame style / SKU" /></label>
             <label className="text-xs font-bold text-slate-600">Lens material<input disabled={!canManage} value={form.lensMaterial} onChange={e=>updateForm(order.id,"lensMaterial",e.target.value)} className={inputClass} placeholder="e.g. CR-39, polycarbonate, high-index" /></label>
             <label className="text-xs font-bold text-slate-600 sm:col-span-2">Total optical charge (₦)<input disabled={!canManage} type="number" min="0" step="0.01" value={form.opticalCharge} onChange={e=>updateForm(order.id,"opticalCharge",e.target.value)} className={inputClass} placeholder="Enter proposed price" /></label>
-          </div><div className="mt-4 flex flex-wrap gap-2">{canManage && <><button disabled={savingId===order.id} onClick={()=>void saveProduction(order)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{savingId===order.id?<Loader2 className="h-4 w-4 animate-spin"/>:<Save className="h-4 w-4"/>} Save details & send to lab</button>{order.status==="measurements" && order.chargeApprovalStatus!=="approved" && order.chargeApprovalStatus!=="pending" && order.opticalCharge>0 && <button disabled={actionId===order.id} onClick={()=>void submitCharge(order)} className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-extrabold text-amber-900 disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Submit charge for doctor approval</button>}{order.status==="measurements" && order.chargeApprovalStatus==="approved" && order.opticalCharge>0 && <button disabled={actionId===order.id} onClick={()=>void markReady(order)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-extrabold text-emerald-800 disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Mark glasses fixed / ready</button>}{order.status==="ready_for_dispense" && <button disabled={actionId===order.id} onClick={()=>void markCollected(order)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/> Mark glasses collected</button></>}{!canManage && <span className="self-center text-xs text-slate-500">View-only access — inventory management permission required to update glasses production or collection.</span>}</div><p className="mt-3 text-[11px] leading-5 text-slate-500">Marking glasses ready uses the existing billing safeguards. Collection is blocked until the linked invoice is paid.</p></div></div></section>})}</div>}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {canManage ? (
+              <>
+                <button disabled={savingId === order.id} onClick={() => void saveProduction(order)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">
+                  {savingId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save details &amp; send to lab
+                </button>
+                {order.status === "measurements" && order.chargeApprovalStatus !== "approved" && order.chargeApprovalStatus !== "pending" && order.opticalCharge > 0 && (
+                  <button disabled={actionId === order.id} onClick={() => void submitCharge(order)} className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-extrabold text-amber-900 disabled:opacity-50">
+                    <CheckCircle2 className="h-4 w-4" /> Submit charge for doctor approval
+                  </button>
+                )}
+                {order.status === "measurements" && order.chargeApprovalStatus === "approved" && order.opticalCharge > 0 && (
+                  <button disabled={actionId === order.id} onClick={() => void markReady(order)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-extrabold text-emerald-800 disabled:opacity-50">
+                    <CheckCircle2 className="h-4 w-4" /> Mark glasses fixed / ready
+                  </button>
+                )}
+                {order.status === "ready_for_dispense" && (
+                  <button disabled={actionId === order.id} onClick={() => void markCollected(order)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">
+                    <CheckCircle2 className="h-4 w-4" /> Mark glasses collected
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="self-center text-xs text-slate-500">View-only access — inventory management permission required to update glasses production or collection.</span>
+            )}
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-slate-500">Marking glasses ready uses the existing billing safeguards. Collection is blocked until the linked invoice is paid.</p>
+        </div></div></section>})}</div>}
       </main>
     </div>
   );
